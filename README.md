@@ -1,24 +1,25 @@
-# Horarios ART y EE. UU.
+# Time Zones: ART and US
 
-PWA que muestra los horarios de 9:00 a 19:00 hora de Argentina (ART) convertidos a CST, EST, MST y PST, en una lista de botones estilo calendario.
+A PWA that lists times from 9:00 to 19:00 Argentina time (ART) converted to CST, EST, MST and PST, shown as a list of calendar style buttons.
 
-## Funciones
+## Features
 
-- Elegir la fecha: en horario de verano de EE. UU. las siglas cambian solas a CDT, EDT, MDT y PDT (usa `Intl.DateTimeFormat` con zonas IANA).
-- Intervalo cada 30 minutos o cada hora.
-- Tocar un horario y copiar la línea con todas las zonas.
-- Instalable y usable offline (manifest + service worker).
+* Pick a date: during US daylight saving time the labels switch to CDT, EDT, MDT and PDT on their own (it uses `Intl.DateTimeFormat` with IANA time zones).
+* Interval of every 30 minutes or every hour.
+* Tap a time slot and copy a line with all the time zones.
+* Red "Install app" button at the top, hidden once the app is installed.
+* Installable and usable offline (manifest and service worker).
 
-## Uso local
+## Run locally
 
-Cualquier servidor estático sirve, por ejemplo:
+Any static server works, for example:
 
 ```bash
 npx serve .
 ```
 
-El service worker necesita HTTPS (o `localhost`).
+The service worker needs HTTPS (or `localhost`).
 
-## Publicar con GitHub Pages
+## Publish with GitHub Pages
 
-Settings > Pages > Deploy from a branch > `main` / root. Queda en `https://matiasperrone.github.io/time-zone-comparizon/`.
+Settings > Pages > Deploy from a branch > `main` / root. The app is then available at `https://matiasperrone.github.io/time-zone-comparizon/`.
