@@ -38,11 +38,17 @@ button.slot[aria-pressed=true] .us b{color:rgba(255,255,255,.85)}
 .bar output{flex:1;font-size:14px;color:var(--soft)}
 .bar button{font:700 15px Figtree,system-ui,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:0 18px;min-height:44px;cursor:pointer}
 .bar button:disabled{opacity:.4;cursor:default}
+#instalar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 18px;font:800 16px Figtree,system-ui,sans-serif;background:#c62828;color:#fff;border:0;border-radius:12px;padding:0 18px;min-height:48px;cursor:pointer}
+#instalar:hover{background:#b71c1c}
+#instalar[hidden]{display:none}
+#ayuda{margin:-8px 0 18px;font-size:14px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
+<button id="instalar" type="button" hidden>Instalar app</button>
+<p id="ayuda" role="status" hidden></p>
 <h1>Horarios ART y EE. UU.</h1>
 <p class="lead">De 9 a 19 hora de Argentina, con su equivalente en Central, Este, Montaña y Pacífico.</p>
 <div class="ctl">
@@ -96,6 +102,20 @@ render();
 }
 </script>
 <script>
+{
+const btn=document.getElementById("instalar"),ayuda=document.getElementById("ayuda");
+const instalada=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+let aviso=null;
+if(!instalada())btn.hidden=false;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();aviso=e;btn.hidden=false});
+btn.addEventListener("click",async()=>{
+  if(aviso){aviso.prompt();const r=await aviso.userChoice;aviso=null;if(r.outcome==="accepted")btn.hidden=true;return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  ayuda.textContent=ios?"En Safari tocá Compartir y después Agregar a inicio.":"Abrí el menú del navegador y elegí Instalar app o Agregar a la pantalla principal.";
+  ayuda.hidden=false;
+});
+addEventListener("appinstalled",()=>{btn.hidden=true;ayuda.hidden=true});
+}
 if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
 </script>
 </body>
