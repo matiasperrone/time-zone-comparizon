@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horarios ART y Estados Unidos</title>
+<meta name="theme-color" content="#1d5fd6">
+<meta name="description" content="Horarios de 9 a 19 ART convertidos a CST, EST, MST y PST.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1420);--ink:light-dark(#14213d,#e6edf8);--soft:light-dark(#5b6b85,#9fb0c9);--blue:light-dark(#1d5fd6,#6ea3ff);--line:light-dark(#4f8ff0,#3d6fc4);--sel:light-dark(#1d5fd6,#3b78e7);--chip:light-dark(#eef4ff,#16233a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:32px;line-height:1.05;margin:0 0 6px;font-weight:800}
+p.lead{margin:0 0 20px;color:var(--soft)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soft);font-weight:700;flex:1 1 140px}
+input,select{font:500 16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+button.slot{width:100%;background:var(--bg);color:var(--blue);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;font-family:inherit;text-align:center;transition:background .15s}
+button.slot:hover{background:var(--chip)}
+button.slot[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:#fff}
+.art{display:block;font-size:20px;font-weight:800;letter-spacing:.01em}
+.art small{font-size:12px;font-weight:700;opacity:.75;margin-left:6px}
+.us{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.us span{background:var(--chip);color:var(--ink);border-radius:8px;padding:4px 2px;font-size:14px;font-weight:700}
+.us b{display:block;font-size:11px;font-weight:700;color:var(--soft)}
+button.slot[aria-pressed=true] .us span{background:rgba(255,255,255,.18);color:#fff}
+button.slot[aria-pressed=true] .us b{color:rgba(255,255,255,.85)}
+.bar{position:sticky;bottom:0;margin-top:20px;padding:12px 0;background:var(--bg);display:flex;gap:10px;align-items:center}
+.bar output{flex:1;font-size:14px;color:var(--soft)}
+.bar button{font:700 15px Figtree,system-ui,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:0 18px;min-height:44px;cursor:pointer}
+.bar button:disabled{opacity:.4;cursor:default}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Horarios ART y EE. UU.</h1>
+<p class="lead">De 9 a 19 hora de Argentina, con su equivalente en Central, Este, Montaña y Pacífico.</p>
+<div class="ctl">
+<label for="fecha">Fecha<input type="date" id="fecha"></label>
+<label for="paso">Intervalo<select id="paso"><option value="30">Cada 30 minutos</option><option value="60">Cada hora</option></select></label>
+</div>
+<ul id="lista"></ul>
+<div class="bar"><output id="sel">Tocá un horario para elegirlo</output><button id="copiar" type="button" disabled>Copiar</button></div>
+</main>
+<script>
+{
+const Z=[["CST","America/Chicago"],["EST","America/New_York"],["MST","America/Denver"],["PST","America/Los_Angeles"]];
+const $=i=>document.getElementById(i);
+const fecha=$("fecha"),paso=$("paso"),lista=$("lista"),sel=$("sel"),copiar=$("copiar");
+const pad=n=>String(n).padStart(2,"0");
+const hoy=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const fmt={};
+for(const [k,tz] of Z)fmt[k]=new Intl.DateTimeFormat("es-AR",{timeZone:tz,hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZoneName:"short"});
+const abbr=(k,d)=>{const p=fmt[k].formatToParts(d);const t=p.find(x=>x.type==="timeZoneName")?.value||"";const h=p.find(x=>x.type==="hour").value+":"+p.find(x=>x.type==="minute").value;let a=k;if(/GMT-5|CDT/.test(t)&&k==="CST")a="CDT";if(/GMT-4|EDT/.test(t)&&k==="EST")a="EDT";if(/GMT-6|MDT/.test(t)&&k==="MST")a="MDT";if(/GMT-7|PDT/.test(t)&&k==="PST")a="PDT";return [a,h]};
+let elegido=null,filas=[];
+function render(){
+  const f=fecha.value||hoy();const [y,m,d]=f.split("-").map(Number);const s=+paso.value||30;
+  filas=[];
+  for(let t=9*60;t<=19*60;t+=s){
+    const h=Math.floor(t/60),mi=t%60;
+    const u=new Date(Date.UTC(y,m-1,d,h+3,mi));
+    filas.push({art:pad(h)+":"+pad(mi),us:Z.map(([k])=>abbr(k,u))});
+  }
+  lista.innerHTML=filas.map((r,i)=>`<li><button class="slot" type="button" data-i="${i}" aria-pressed="${r.art===elegido}"><span class="art">${r.art}<small>ART</small></span><span class="us">${r.us.map(([a,h])=>`<span><b>${a}</b>${h}</span>`).join("")}</span></button></li>`).join("");
+  actualizar();
+}
+function texto(r){return `${r.art} ART · `+r.us.map(([a,h])=>`${h} ${a}`).join(" · ")}
+function actualizar(){
+  const r=filas.find(x=>x.art===elegido);
+  sel.textContent=r?texto(r):"Tocá un horario para elegirlo";
+  copiar.disabled=!r;copiar.textContent="Copiar";
+}
+lista.addEventListener("click",e=>{
+  const b=e.target.closest("button.slot");if(!b)return;
+  const r=filas[+b.dataset.i];elegido=elegido===r.art?null:r.art;
+  for(const x of lista.querySelectorAll("button.slot"))x.setAttribute("aria-pressed",filas[+x.dataset.i].art===elegido);
+  actualizar();
+});
+copiar.addEventListener("click",async()=>{
+  const r=filas.find(x=>x.art===elegido);if(!r)return;
+  try{await navigator.clipboard.writeText(texto(r));copiar.textContent="Copiado"}catch(_){copiar.textContent="No se pudo copiar"}
+});
+fecha.addEventListener("change",render);paso.addEventListener("change",render);
+if(!fecha.value)fecha.value=hoy();
+render();
+}
+</script>
+<script>
+if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
